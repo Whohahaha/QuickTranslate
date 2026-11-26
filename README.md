@@ -1,6 +1,10 @@
 # QuickTranslate
 
-轻量 macOS 菜单栏划词翻译 / 查词（无 Dock 图标）。
+轻量 macOS 菜单栏划词翻译 / 查词（无 Dock 图标）。用力按一个单词就出词典卡片，连按两次 ⌘C 翻译选中的文字；任意语言 → 简体中文，中文 → 英语 / 德语。
+
+*A lightweight macOS menu-bar translator: Force Click a word for a dictionary card, or press ⌘C twice to translate the selection. Uses your own DeepL / OpenAI / Gemini API keys.*
+
+需要 macOS 14+，以及你自己的 API key（DeepL API Free、OpenAI、Gemini 至少一个）。
 
 ## 用法
 
@@ -16,6 +20,8 @@
 - API key 存在登录钥匙串的一条记录里（service `local.quicktranslate.apikeys`），在「设置…」里填写和测试
 
 ## 构建
+
+需要 Xcode（或 Command Line Tools，见下）。
 
 ```bash
 ./build.sh            # → build/QuickTranslate.app
@@ -45,3 +51,7 @@ build/QuickTranslate.app/Contents/MacOS/QuickTranslate --snapshot <目录>      
 - `PopupPanel.swift` / `DictionaryView.swift`：弹窗与词典卡片
 - `Providers.swift` / `Router.swift`：引擎、流式输出、语言与模式判断、提示词
 - `Settings.swift` / `SettingsWindow.swift`：钥匙串、偏好设置、设置窗口
+
+## 许可证
+
+[MIT](LICENSE)
