@@ -54,4 +54,4 @@ build/QuickTranslate.app/Contents/MacOS/QuickTranslate --snapshot <目录>      
 
 ## 许可证
 
-[MIT](LICENSE)
+[GPL-3.0](LICENSE)
