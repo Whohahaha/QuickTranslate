@@ -11,7 +11,8 @@
 - **用力按**（Force Click）一个单词：在词下方弹出词典卡片；用力按在选区上则翻译整段选区。
   需要「用力点按和触觉反馈」打开；建议把「触控板 → 查询与数据检测器」改成「用三指轻点」，避免系统查询同时弹出。
 - **选中文字后快速按两次 ⌘C**：翻译剪贴板里刚复制的文字。
-- 弹窗快捷键：esc 关闭 · ⌘↩ 复制 · ⇧⌘↩ 复制并关闭 · ⇥ 英/德切换 · ⌘D 词典/翻译 · ⌘R 重试 · ⌘S 朗读 · ⌘P 固定 · ⌘, 设置
+- 弹窗快捷键：esc 关闭 · ⌘↩ 复制 · ⇧⌘↩ 复制并关闭 · ⇥ 英/德切换 · ⌘D 词典/翻译 · ⌘R 重试 · ⌘S 朗读 · ⌘I 维基 · ⌘P 固定 · ⌘, 设置
+- **Wikipedia**：短词 / 短语的弹窗右上角有 🌐 按钮（⌘I），在浏览器打开对应条目：简体中文优先（中文维基简繁同站，繁体标题会自动对上，用 zh-cn 显示），没有中文条目就英语，再没有就原文语言的维基；都找不到时打开搜索页。外文词经原文维基的跨语言链接找到中文条目。
 
 ## 引擎
 
@@ -41,6 +42,7 @@
 ```bash
 /Applications/QuickTranslate.app/Contents/MacOS/QuickTranslate --selftest [deepl|openai|gemini]   # 用已保存的 key 跑真实样例
 build/QuickTranslate.app/Contents/MacOS/QuickTranslate --snapshot <目录>                          # 把弹窗渲染成 PNG（不联网、不读钥匙串）
+build/QuickTranslate.app/Contents/MacOS/QuickTranslate --wiki <词>                              # 打印 Wikipedia 查找到的链接（不读钥匙串）
 /usr/bin/log show --last 10m --predicate 'subsystem == "local.quicktranslate"'
 ```
 
@@ -50,6 +52,7 @@ build/QuickTranslate.app/Contents/MacOS/QuickTranslate --snapshot <目录>      
 - `DoubleCopyMonitor.swift`：双击 ⌘C
 - `PopupPanel.swift` / `DictionaryView.swift`：弹窗与词典卡片
 - `Providers.swift` / `Router.swift`：引擎、流式输出、语言与模式判断、提示词
+- `Wikipedia.swift`：Wikipedia 条目查找（MediaWiki API + langlinks）
 - `Settings.swift` / `SettingsWindow.swift`：钥匙串、偏好设置、设置窗口
 
 ## 许可证

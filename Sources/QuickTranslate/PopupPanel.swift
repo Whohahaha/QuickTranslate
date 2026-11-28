@@ -43,18 +43,24 @@ final class PopupModel: ObservableObject {
     @Published private(set) var copied = false
     @Published var pinned = false
     @Published var sourceExpanded = false
+    @Published private(set) var wikiLoading = false
+    /// 原文是短词 / 短语（与是否切到了翻译模式无关）：这时才提供 Wikipedia 入口
+    let isShortQuery: Bool
     private var task: Task<Void, Never>?
+    private var wikiTask: Task<Void, Never>?
     private var copiedReset: DispatchWorkItem?
 
     init(text: String) {
         source = text
         request = Router.plan(text)
+        isShortQuery = Router.plan(text).mode == .dictionary
     }
 
     /// 仅用于 --snapshot 预览渲染
     init(preview text: String, result: String, engine: String, error: String? = nil) {
         source = text
         request = Router.plan(text)
+        isShortQuery = Router.plan(text).mode == .dictionary
         self.result = result
         self.engine = engine
         self.error = error
@@ -167,7 +173,26 @@ final class PopupModel: ObservableObject {
         return true
     }
 
-    func cancel() { task?.cancel(); task = nil }
+    func cancel() { task?.cancel(); task = nil; wikiTask?.cancel(); wikiTask = nil }
+
+    /// 在浏览器里打开对应的 Wikipedia 条目（简中 → 英语 → 原文语言，找不到就打开搜索页）。
+    func openWikipedia() {
+        guard isShortQuery, !wikiLoading else { return }
+        wikiLoading = true
+        let term = source, zh = request.sourceIsChinese
+        // 词典卡片的 HEAD：外文词时是原形（Häuser → Haus），中文词时是外文对应词。
+        // 只在输出完整后使用，流式输出中途的 HEAD 可能只到一半（"App" 而不是 "Apple"）。
+        let entry = DictionaryEntry.parse(result)
+        let head = (request.mode == .dictionary && !isLoading && entry.isStructured && !entry.head.isEmpty) ? entry.head : nil
+        let wiki = request.target == .de ? "de" : "en"
+        wikiTask = Task { [weak self] in
+            let url = await WikiLookup.resolve(term: term, head: zh ? nil : head,
+                                               equivalent: zh ? head.map { ($0, wiki) } : nil, chinese: zh)
+            guard let self, !Task.isCancelled else { return }
+            self.wikiLoading = false
+            NSWorkspace.shared.open(url)
+        }
+    }
 
     /// 朗读：词典模式读词条，翻译模式读译文
     func speak() {
@@ -272,6 +297,18 @@ struct PopupContent: View {
             if model.isLoading && !model.result.isEmpty { ProgressView().controlSize(.mini) }
             Text(model.engine).font(.caption2).foregroundStyle(.tertiary).lineLimit(1)
 
+            if model.isShortQuery {
+                Button { model.openWikipedia() } label: {
+                    if model.wikiLoading {
+                        ProgressView().controlSize(.mini)
+                    } else {
+                        Image(systemName: "globe").foregroundStyle(.secondary)
+                    }
+                }
+                .buttonStyle(.borderless)
+                .help("在 Wikipedia 查看（⌘I）：简体中文优先，没有就英语")
+            }
+
             Button { model.pinned.toggle() } label: {
                 Image(systemName: model.pinned ? "pin.fill" : "pin")
                     .foregroundStyle(model.pinned ? Color.accentColor : .secondary)
@@ -359,6 +396,7 @@ struct PopupContent: View {
             if model.canToggleMode { HintItem(key: "⌘D", label: model.request.mode == .dictionary ? "整句翻译" : "词典") }
             if model.error != nil { HintItem(key: "⌘R", label: "重试") }
             else if !model.result.isEmpty { HintItem(key: "⌘S", label: "朗读") }
+            if model.isShortQuery { HintItem(key: "⌘I", label: "维基") }
             Spacer(minLength: 4)
             Button {
                 model.copyResult()
@@ -572,6 +610,7 @@ final class PopupController {
         case "r": m.retry(); return true
         case "p": m.pinned.toggle(); return true
         case "s": m.speak(); return true
+        case "i": m.openWikipedia(); return true
         case "w": close(); return true
         case ",": close(); onOpenSettings?(); return true
         default: return false
